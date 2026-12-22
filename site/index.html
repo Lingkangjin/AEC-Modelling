@@ -7,13 +7,10 @@
   <meta name="description" content="Open-source Python package: a four-parameter thermo-electrochemical model of alkaline water electrolysers, with fitting tools, 0D/1D thermal models and literature datasets.">
   <meta name="author" content="Lingkang Jin">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&display=swap">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
   <link rel="stylesheet" href="assets/style.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script defer src="assets/vendor/katex/katex.min.js"></script>
+  <script defer src="assets/vendor/katex/contrib/auto-render.min.js"></script>
   <script type="module" src="assets/main.js"></script>
 </head>
 <body>
@@ -56,8 +53,9 @@
         </div>
         <div class="hero-visual">
           <canvas id="stack3d" class="stack3d" width="420" height="360"
-                  role="img" aria-label="Interactive rotating 3D model of a circular alkaline electrolyser stack with octagonal end plates and tie rods"
+                  role="img" aria-label="Interactive rotating 3D assembly of a circular alkaline electrolyser stack with octagonal end plates, tie rods and bolts"
                   title="Drag to rotate"></canvas>
+          <button type="button" class="stack3d-replay" id="stack3d-replay">Replay assembly</button>
         </div>
       </div>
 

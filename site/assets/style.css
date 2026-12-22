@@ -17,9 +17,9 @@
   --hot: #b8402c;
   --link: #2f5d8a;
 
-  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
-  --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  --mono: "JetBrains Mono", Consolas, monospace;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
 
   --measure: 66ch;
   --note: 15rem;
@@ -173,6 +173,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
 .hero-text { max-width: 52rem; min-width: 0; }
 .hero-visual {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
   min-width: 0;
@@ -186,6 +187,18 @@ main { max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
   touch-action: none;
 }
 .stack3d.is-dragging { cursor: grabbing; }
+.stack3d-replay {
+  margin-top: 0.2rem;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--nickel-2);
+  background: transparent;
+  border: 0;
+  padding: 0.2rem 0.4rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.stack3d-replay:hover { color: var(--nickel); }
 @media (max-width: 860px) {
   .hero-top { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .stack3d { max-width: 18rem; }
