@@ -4,6 +4,7 @@ import {
   molarity,
   KELVIN,
 } from "./model.js";
+import { initStack3D } from "./stack3d.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -630,6 +631,7 @@ async function initDemo() {
 function start() {
   typeset();
   initCopy();
+  initStack3D(document.getElementById("stack3d"));
   initFlow();
   initDemo();
 }

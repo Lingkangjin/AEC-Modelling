@@ -35,22 +35,29 @@
   <main id="main">
     <!-- Hero: the modelling chain ------------------------------------------>
     <section class="hero">
-      <div class="hero-text">
-        <h1>A four-parameter model of alkaline electrolysers, from one cell to a full stack</h1>
-        <p class="lede">
-          <code>aec-modelling</code> describes the polarisation curve of an alkaline water
-          electrolyser with four fitted parameters and couples it to 0D and 1D thermal models of
-          the stack. It is made for system studies, such as power-to-hydrogen plants, temperature
-          control and lye-cooling sizing, where a model has to be fast and robust, and has to
-          extrapolate sensibly in temperature.
-        </p>
-        <div class="hero-actions">
-          <div class="install">
-            <code id="pip">pip install aec-modelling</code>
-            <button class="copy" type="button" data-copy="pip">Copy</button>
+      <div class="hero-top">
+        <div class="hero-text">
+          <h1>A four-parameter model of alkaline electrolysers, from one cell to a full stack</h1>
+          <p class="lede">
+            <code>aec-modelling</code> describes the polarisation curve of an alkaline water
+            electrolyser with four fitted parameters and couples it to 0D and 1D thermal models of
+            the stack. It is made for system studies, such as power-to-hydrogen plants, temperature
+            control and lye-cooling sizing, where a model has to be fast and robust, and has to
+            extrapolate sensibly in temperature.
+          </p>
+          <div class="hero-actions">
+            <div class="install">
+              <code id="pip">pip install aec-modelling</code>
+              <button class="copy" type="button" data-copy="pip">Copy</button>
+            </div>
+            <a href="https://doi.org/10.1016/j.applthermaleng.2024.125154">Read the paper</a>
+            <a href="https://github.com/Lingkangjin/AEC-Modelling">Source on GitHub</a>
           </div>
-          <a href="https://doi.org/10.1016/j.applthermaleng.2024.125154">Read the paper</a>
-          <a href="https://github.com/Lingkangjin/AEC-Modelling">Source on GitHub</a>
+        </div>
+        <div class="hero-visual">
+          <canvas id="stack3d" class="stack3d" width="420" height="360"
+                  role="img" aria-label="Interactive rotating 3D model of a circular alkaline electrolyser stack with octagonal end plates and tie rods"
+                  title="Drag to rotate"></canvas>
         </div>
       </div>
 
