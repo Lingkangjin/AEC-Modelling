@@ -9,7 +9,7 @@ description = "Four-parameter semi-empirical electrochemical and thermal model o
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 authors = [
     { name = "Lingkang Jin", email = "l.jin@tue.nl" },
     { name = "Rafael Nogueira Nakashima", email = "rafnn@dtu.dk" },
@@ -48,7 +48,7 @@ dev = [
 ]
 site = [
     "markdown>=3.5",
-    "pymdown-extensions>=10",
+    "pymdown-extensions>=11.0.1",
 ]
 
 [project.urls]
@@ -77,7 +77,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "NPY", "UP"]

@@ -46,7 +46,7 @@ Developed during a visiting PhD stay (2022) at DTU Energy under the supervision 
 
 ## Installation
 
-Requires **Python ≥ 3.9**.
+Requires **Python ≥ 3.11**.
 
 ```bash
 pip install aec-modelling            # core: numpy, scipy, pandas
