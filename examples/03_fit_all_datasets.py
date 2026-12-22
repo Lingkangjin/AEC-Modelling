@@ -9,18 +9,25 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from aec_modelling import datasets, fit_polarization
-from aec_modelling.plotting import plot_fit
+from aec_modelling.plotting import plot_fit, use_style
 
 OUT = Path(__file__).parent / "figures"
 OUT.mkdir(exist_ok=True)
 
 print(datasets.list_datasets().drop(columns="description").to_string(), "\n")
 
-names = ["ulleberg", "sakas", "sanchez", "degroot_pressure", "degroot_temperature"]
+names = {
+    "ulleberg": "Ulleberg (2003)",
+    "sakas": "Sakas et al. (2022)",
+    "sanchez": "Sánchez et al. (2018)",
+    "degroot_pressure": "de Groot et al. (2022), pressure",
+    "degroot_temperature": "de Groot et al. (2022), temperature",
+}
 rows = []
-fig, axes = plt.subplots(2, 3, figsize=(15, 9), layout="constrained")
+use_style()
+fig, axes = plt.subplots(2, 3, figsize=(12, 7.5), layout="constrained")
 
-for name, ax in zip(names, axes.flat):
+for (name, label), ax in zip(names.items(), axes.flat):
     df = datasets.load(name)
     fit = fit_polarization(df)
     rows.append(
@@ -32,18 +39,24 @@ for name, ax in zip(names, axes.flat):
             "RMSE [mV]": 1000 * fit.rmse,
         }
     )
-    plot_fit(fit, df, ax=ax, title=f"{name}  (R$^2$={fit.r2:.3f})")
+    plot_fit(fit, df, ax=ax, title=f"{label}, $R^2$ = {fit.r2:.3f}")
 
 # Field data from the UNIVPM stack: noisy, 1-min logging incl. transients.
 # KOH fraction was not logged, so it must be supplied.
 field = datasets.load("univpm")
-axes.flat[-1].scatter(field["j"], field["V"], c=field["T"] - 273.15, s=12, cmap="viridis")
-axes.flat[-1].set(title="univpm field data (raw)", xlabel="j [mA/cm$^2$]", ylabel="$V_{cell}$ [V]")
-axes.flat[-1].grid(alpha=0.3)
+ax = axes.flat[-1]
+sc = ax.scatter(field["j"], field["V"], c=field["T"] - 273.15, s=12, cmap="coolwarm", linewidths=0)
+fig.colorbar(sc, ax=ax, label="Stack temperature [°C]")
+ax.set(
+    title="UNIVPM field data (raw, 1-min log)",
+    xlabel=r"Current density $j$ [mA cm$^{-2}$]",
+    ylabel=r"Cell voltage $V_\mathrm{cell}$ [V]",
+)
+ax.grid(True)
 
 table = pd.DataFrame(rows).set_index("dataset")
 print(table.round(4).to_string())
 print("\nNote: degroot_pressure has one temperature only, so C1 and C2 are not identifiable.")
 
-fig.savefig(OUT / "03_fit_all_datasets.png", dpi=150)
+fig.savefig(OUT / "03_fit_all_datasets.png")
 plt.show()

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>aec-modelling: a four-parameter model of alkaline electrolysers</title>
+  <meta name="description" content="Open-source Python package: a four-parameter thermo-electrochemical model of alkaline water electrolysers, with fitting tools, 0D/1D thermal models and literature datasets.">
+  <meta name="author" content="Lingkang Jin">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script type="module" src="assets/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-head">
+    <a class="wordmark" href="./">aec-modelling</a>
+    <nav aria-label="Sections">
+      <a href="#demo">Demo</a>
+      <a href="model.html">Model</a>
+      <a href="references.html">References</a>
+      <a href="#validation">Validation</a>
+      <a href="#thermal">Thermal</a>
+      <a href="#cite">Cite</a>
+      <a href="https://github.com/Lingkangjin/AEC-Modelling">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Hero: the modelling chain ------------------------------------------>
+    <section class="hero">
+      <div class="hero-text">
+        <h1>A four-parameter model of alkaline electrolysers, from one cell to a full stack</h1>
+        <p class="lede">
+          <code>aec-modelling</code> describes the polarisation curve of an alkaline water
+          electrolyser with four fitted parameters and couples it to 0D and 1D thermal models of
+          the stack. It is made for system studies, such as power-to-hydrogen plants, temperature
+          control and lye-cooling sizing, where a model has to be fast and robust, and has to
+          extrapolate sensibly in temperature.
+        </p>
+        <div class="hero-actions">
+          <div class="install">
+            <code id="pip">pip install aec-modelling</code>
+            <button class="copy" type="button" data-copy="pip">Copy</button>
+          </div>
+          <a href="https://doi.org/10.1016/j.applthermaleng.2024.125154">Read the paper</a>
+          <a href="https://github.com/Lingkangjin/AEC-Modelling">Source on GitHub</a>
+        </div>
+      </div>
+
+      <figure class="flow" id="flow">
+        <div class="flow-grid">
+          <section class="stage stage-0d" aria-labelledby="stage-0d">
+            <h2 class="stage-tab" id="stage-0d">AEC 0D model</h2>
+            <div class="stage-eq">
+              $$V = \textcolor{#2F5D8A}{V_{rev}} + \textcolor{#A8740F}{\frac{RT}{2\alpha F}\ln\frac{j}{i_0}} + \textcolor{#3C8C6E}{j\,\frac{\delta_l}{\sigma_l}}$$
+            </div>
+            <svg class="mini" id="mini" viewBox="0 0 300 140" role="img"
+                 aria-label="Voltage breakdown of one cell at 80 °C: reversible, activation and ohmic parts stacked over current density"></svg>
+            <p class="stage-note">One cell at one temperature. Four fitted parameters.</p>
+          </section>
+
+          <svg class="link link-right" viewBox="0 0 48 40" aria-hidden="true">
+            <path class="link-path" d="M4 20 H36" />
+            <path class="link-head" d="M30 11 L42 20 L30 29 Z" />
+          </svg>
+
+          <section class="stage stage-cell" aria-labelledby="stage-cell">
+            <h2 class="stage-tab" id="stage-cell">AEC 1D cell model</h2>
+            <svg class="channel" id="channel" viewBox="0 0 560 130" role="img"
+                 aria-label="The cell discretised into nodes 0 to n along the lye flow; temperature and hydrogen flow rise from inlet to outlet"></svg>
+            <div class="stage-eq stage-eq--pair">
+              <div>$$\frac{d\dot n_{H_2}}{dx} = \frac{j_i}{2F}\,\Delta$$</div>
+              <div>$$\frac{dT}{dx} = \frac{(V - V_{tn})\,j_i}{\dot n_e c_{p,e} + \dot n_{H_2} c_{p,H_2} + \dot n_{O_2} c_{p,O_2}}\,\Delta$$</div>
+            </div>
+          </section>
+
+          <svg class="link link-down" viewBox="0 0 40 48" aria-hidden="true">
+            <path class="link-path" d="M20 4 V36" />
+            <path class="link-head" d="M11 30 L20 42 L29 30 Z" />
+          </svg>
+
+          <section class="stage stage-stack" aria-labelledby="stage-stack">
+            <h2 class="stage-tab" id="stage-stack">AEC 1D stack model</h2>
+            <div class="stack-body">
+              <svg class="stack" id="stack" viewBox="0 0 900 270" role="img"
+                   aria-label="A stack of N cells between end plates. Lye enters through the inlet manifold, flows through every cell and leaves warmer through the outlet manifold."></svg>
+              <div class="stage-eq stage-eq--stack">
+                <div>$$\dot Q_{gen} = N\,(V_{cell} - V_{tn})\,I$$</div>
+                <div>$$\dot m_{lye}\,c_p\,(T_{out} - T_{in}) = \dot Q_{gen} - \dot Q_{loss}$$</div>
+                <p class="stage-note">N identical cells share the current <i>I</i> and the lye flow. Each cell is the 1D model above.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+        <figcaption>
+          <span>The modelling chain of <a href="#ref-1">[1]</a>. The 0D model gives the cell voltage <i>V</i>(<i>j</i>, <i>T</i>). The 1D cell model integrates it along the lye channel. The stack model repeats the cell <i>N</i> times between manifolds.</span>
+          <button type="button" class="replay" id="replay">Replay</button>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- Demo ------------------------------------------------------------------>
+    <section class="block" id="demo" aria-labelledby="demo-title">
+      <div class="row">
+        <div class="main">
+          <h2 id="demo-title">Compare polarisation curves</h2>
+          <p>
+            Each curve is the four-parameter model fitted to a published test. Choose electrolysers
+            and an operating point, or sweep one condition for a single electrolyser. The curves are
+            computed in your browser with the same equations as the Python package.
+          </p>
+        </div>
+        <aside class="note">
+          <p>Parameters come from <code>fit_polarization()</code> on all points of each dataset, as in <a href="#ref-1">[1]</a>.</p>
+        </aside>
+      </div>
+
+      <div class="demo" id="demo-app">
+        <form class="controls" id="controls" onsubmit="return false">
+          <fieldset class="mode">
+            <legend>Compare</legend>
+            <div class="segmented" role="radiogroup">
+              <label><input type="radio" name="mode" value="electrolyzers" checked><span>Electrolysers</span></label>
+              <label><input type="radio" name="mode" value="T"><span>Temperature</span></label>
+              <label><input type="radio" name="mode" value="w"><span>KOH</span></label>
+              <label><input type="radio" name="mode" value="P"><span>Pressure</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend id="list-legend">Electrolysers</legend>
+            <div class="elist" id="elist"><p class="muted">Loading the fitted parameters…</p></div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Operating point</legend>
+            <div class="slider" data-var="T">
+              <label for="in-T">Temperature</label>
+              <output id="out-T" for="in-T"></output>
+              <input type="range" id="in-T" min="30" max="90" step="1" value="70">
+            </div>
+            <div class="slider" data-var="w">
+              <label for="in-w">KOH</label>
+              <output id="out-w" for="in-w"></output>
+              <input type="range" id="in-w" min="15" max="40" step="1" value="30">
+            </div>
+            <div class="slider" data-var="P">
+              <label for="in-P">Pressure</label>
+              <output id="out-P" for="in-P"></output>
+              <input type="range" id="in-P" min="1" max="30" step="0.5" value="10">
+            </div>
+            <label class="check" id="own-wrap"><input type="checkbox" id="own"> Use each test's own pressure and KOH</label>
+          </fieldset>
+
+          <label class="check"><input type="checkbox" id="points" checked> Show measured points within ±3 °C</label>
+        </form>
+
+        <div class="plot">
+          <svg id="chart" viewBox="0 0 760 470" role="img" aria-labelledby="chart-title chart-desc">
+            <title id="chart-title">Polarisation curves</title>
+            <desc id="chart-desc">Cell voltage against current density for the selected electrolysers and conditions.</desc>
+          </svg>
+          <p class="plot-key">
+            <span class="key key-solid"></span><span>within the measured current range</span>
+            <span class="key key-dash"></span><span>extrapolated</span>
+            <span class="key key-tn"></span><span><i>V</i><sub>tn</sub>, thermoneutral voltage</span>
+          </p>
+          <p class="warn" id="warn" hidden></p>
+
+          <div class="breakdown">
+            <div class="slider slider--inline">
+              <label for="in-j">Voltage breakdown at</label>
+              <output id="out-j" for="in-j"></output>
+              <input type="range" id="in-j" min="10" max="800" step="10" value="300">
+            </div>
+            <table class="bd" id="bd">
+              <thead>
+                <tr>
+                  <th scope="col">Curve</th>
+                  <th scope="col" class="num"><span class="sw sw-rev"></span><i>V</i><sub>rev</sub></th>
+                  <th scope="col" class="num"><span class="sw sw-act"></span><i>V</i><sub>act</sub></th>
+                  <th scope="col" class="num"><span class="sw sw-ohm"></span><i>V</i><sub>ohm</sub></th>
+                  <th scope="col" class="num"><i>V</i><sub>cell</sub></th>
+                  <th scope="col" class="bar-col"><span class="visually-hidden">Breakdown bar</span></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <button type="button" class="ghost" id="csv">Download curves as CSV</button>
+        </div>
+      </div>
+
+      <div class="row row--wide">
+        <div class="main main--wide">
+          <h3>Fitted parameters</h3>
+          <div class="table-scroll">
+            <table class="params" id="params">
+              <thead>
+                <tr>
+                  <th scope="col">Electrolyser</th>
+                  <th scope="col">Test conditions</th>
+                  <th scope="col" class="num"><i>δ</i><sub>l</sub> [cm]</th>
+                  <th scope="col" class="num"><i>α</i> [–]</th>
+                  <th scope="col" class="num"><i>C</i><sub>1</sub> [K]</th>
+                  <th scope="col" class="num"><i>C</i><sub>2</sub> [–]</th>
+                  <th scope="col" class="num"><i>E</i><sub>a</sub> [kJ/mol]</th>
+                  <th scope="col" class="num"><i>R</i>²</th>
+                  <th scope="col" class="num">RMSE [mV]</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="small muted" id="params-note"></p>
+        </div>
+        <aside class="note">
+          <p>Changing the KOH fraction changes the conductivity, vapour pressure and water activity of the lye. The fitted <i>δ</i><sub>l</sub> and kinetic parameters stay as fitted.</p>
+          <p>The model is in Tafel form, as published. Below the exchange current density the activation term turns negative, so the curves start at 10 mA/cm².</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Model ----------------------------------------------------------------->
+    <section class="block" id="model" aria-labelledby="model-title">
+      <div class="row">
+        <div class="main">
+          <h2 id="model-title">The model in one minute</h2>
+          <p>The cell voltage is the sum of a reversible, an activation and an ohmic part:</p>
+          <div class="display">
+            $$V_{cell} = \textcolor{#2F5D8A}{V_{rev}(T,P,w)} + \textcolor{#A8740F}{\frac{RT}{2\alpha F}\left(\ln j - \frac{C_1}{T} - C_2\right)} + \textcolor{#3C8C6E}{\frac{\delta_l\, j}{\sigma_l(T,w)}}$$
+          </div>
+          <p>
+            The reversible voltage, the electrolyte conductivity, the vapour pressure and the water
+            activity come from literature correlations in temperature, pressure and KOH
+            concentration. Only four parameters are fitted:
+          </p>
+          <table class="defs">
+            <thead><tr><th scope="col">Parameter</th><th scope="col">Unit</th><th scope="col">Physical meaning</th></tr></thead>
+            <tbody>
+              <tr><td><i>δ</i><sub>l</sub></td><td>cm</td><td>effective ionic path length: electrode gap, separator and bubbles</td></tr>
+              <tr><td><i>α</i></td><td>–</td><td>lumped charge-transfer coefficient, which sets the Tafel slope</td></tr>
+              <tr><td><i>C</i><sub>1</sub></td><td>K</td><td>Arrhenius slope of the exchange current density, <i>E</i><sub>a</sub> = −<i>C</i><sub>1</sub><i>R</i></td></tr>
+              <tr><td><i>C</i><sub>2</sub></td><td>–</td><td>Arrhenius intercept of ln <i>i</i><sub>0</sub></td></tr>
+            </tbody>
+          </table>
+          <p><a class="more" href="model.html">Read the full model description</a></p>
+        </div>
+        <aside class="note">
+          <p>The derivation, the choice of correlations and the identifiability of the four parameters are discussed in <a href="#ref-1">[1]</a>.</p>
+          <p>With data at a single temperature, <i>C</i><sub>1</sub> and <i>C</i><sub>2</sub> cannot be separated. About 20 points over two temperatures are enough to extrapolate.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Validation -------------------------------------------------------------->
+    <section class="block" id="validation" aria-labelledby="validation-title">
+      <div class="row">
+        <div class="main">
+          <h2 id="validation-title">Validation on published electrolysers</h2>
+          <p>
+            The model was fitted to four literature datasets, from a 15 kW stack to a 3 MW
+            industrial plant, and to field data from a commercial stack at UNIVPM. On every
+            literature dataset the fit reaches <i>R</i>² ≥ 0.997 with an RMSE of a few millivolts.
+          </p>
+        </div>
+        <aside class="note"><p>Datasets and validation procedure: <a href="#ref-1">[1]</a>.</p></aside>
+      </div>
+      <figure class="plate">
+        <img src="images/03_fit_all_datasets.png" alt="Measured and fitted polarisation curves for the Ulleberg, Sakas, Sánchez and de Groot datasets, plus raw UNIVPM field data" loading="lazy" width="2250" height="1350">
+        <figcaption>Fits on every bundled dataset (<code>examples/03_fit_all_datasets.py</code>). Points are measurements, lines are the fitted model.</figcaption>
+      </figure>
+      <div class="row">
+        <div class="main">
+          <p>
+            Calibration needs little data. Fitted on 20 random points spread over two temperatures,
+            the model reproduces all 40 points of the 3 MW Sakas plant.
+          </p>
+        </div>
+        <aside class="note"><p>Reproduce with <code>examples/02_fit_sakas.py</code>.</p></aside>
+      </div>
+      <figure class="plate plate--narrow">
+        <img src="images/02_fit_sakas.png" alt="Calibration on 20 points and validation on the full Sakas dataset" loading="lazy">
+        <figcaption>Calibration on 20 points, validation on the full Sakas et al. dataset.</figcaption>
+      </figure>
+    </section>
+
+    <!-- Thermal ------------------------------------------------------------------>
+    <section class="block" id="thermal" aria-labelledby="thermal-title">
+      <div class="row">
+        <div class="main">
+          <h2 id="thermal-title">From cell voltage to stack temperature</h2>
+          <p>
+            A cell releases heat when its voltage is above the thermoneutral voltage
+            <i>V</i><sub>tn</sub> ≈ 1.48 V. The package couples this heat source,
+            <span class="nowrap">\(\dot Q_{gen} = N\,(V_{cell} - V_{tn})\,I\)</span>, to two energy balances of the stack.
+          </p>
+          <p>
+            The <b>0D model</b> treats the stack as one well-mixed thermal mass with lye cooling and
+            heat losses. Use it for warm-up, load steps and sizing the lye flow. The <b>1D model</b>
+            discretises each cell along the lye flow. The temperature rises along the channel, so
+            downstream strips draw more current. This current maldistribution is why a small
+            lye temperature difference (76–80 °C) improves efficiency.
+          </p>
+        </div>
+        <aside class="note">
+          <p>The coupled thermo-electrochemical model is introduced in <a href="#ref-1">[1]</a>.</p>
+          <p>How operating temperature and its control affect the cost of hydrogen is analysed in <a href="#ref-2">[2]</a>.</p>
+        </aside>
+      </div>
+      <div class="pair">
+        <figure class="plate">
+          <img src="images/04_lumped_thermal.png" alt="0D model: stack temperature during warm-up and a load step" loading="lazy">
+          <figcaption>0D model: warm-up and load step.</figcaption>
+        </figure>
+        <figure class="plate">
+          <img src="images/05_axial_thermal.png" alt="1D model: temperature and current density profiles along the cell for several lye flows" loading="lazy">
+          <figcaption>1D model: profiles along the cell for several lye flows.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Use it ------------------------------------------------------------------->
+    <section class="block" id="use" aria-labelledby="use-title">
+      <div class="full">
+        <h2 id="use-title">Fit your own measurements</h2>
+        <p>Give one row per measured point: current density <code>j</code> in mA/cm², temperature <code>T</code> in K and per-cell voltage <code>V</code> in V. Pressure and KOH fraction can be columns or arguments.</p>
+<pre><code>import pandas as pd
+from aec_modelling import fit_polarization
+
+df = pd.read_csv("my_test_bench.csv")      # j, T, V
+fit = fit_polarization(df, P=10.0, w=0.30)
+print(fit.summary())
+
+cell = fit.model
+cell.voltage(300, 353.15)                  # V at 300 mA/cm², 80 °C
+cell.current_density(1.9, 353.15)          # inverse: j at 1.9 V</code></pre>
+        <ul>
+          <li>Use data at two or more temperatures, otherwise <i>C</i><sub>1</sub> and <i>C</i><sub>2</sub> cannot be separated.</li>
+          <li>For stack data, divide the stack voltage by the number of cells.</li>
+          <li><code>activation="asinh"</code> keeps the activation term positive at very low current densities.</li>
+        </ul>
+        <p class="note-inline">Requires Python 3.9 or newer. Depends only on NumPy, SciPy and pandas. Install <code>aec-modelling[plot]</code> for the Matplotlib helpers.</p>
+        <p><a class="more" href="https://github.com/Lingkangjin/AEC-Modelling#readme">Installation, examples and API on GitHub</a></p>
+      </div>
+    </section>
+
+    <!-- Cite ------------------------------------------------------------------>
+    <section class="block" id="cite" aria-labelledby="cite-title">
+      <div class="full">
+        <h2 id="cite-title">How to cite</h2>
+        <p>If you use the package, please cite the model paper [1]. Cite [2] for the techno-economic analysis of temperature control.</p>
+        <ol class="refs">
+          <li id="ref-1">
+            <p>Lingkang Jin, Rafael Nogueira Nakashima, Gabriele Comodi, Henrik Lund Frandsen. <cite>Alkaline electrolysis for green hydrogen production: A novel, simple model for thermo-electrochemical coupled system analysis.</cite> Applied Thermal Engineering 262 (2025) 125154. <a href="https://doi.org/10.1016/j.applthermaleng.2024.125154">doi:10.1016/j.applthermaleng.2024.125154</a></p>
+            <details class="bib">
+              <summary class="bib-toggle">BibTeX</summary>
+              <div class="bib-body">
+                <button class="copy" type="button" data-copy="bib-1">Copy BibTeX</button>
+<pre id="bib-1">@article{JIN2025125154,
+  title   = {Alkaline electrolysis for green hydrogen production: A novel, simple model for thermo-electrochemical coupled system analysis},
+  journal = {Applied Thermal Engineering},
+  volume  = {262},
+  pages   = {125154},
+  year    = {2025},
+  issn    = {1359-4311},
+  doi     = {10.1016/j.applthermaleng.2024.125154},
+  author  = {Lingkang Jin and Rafael {Nogueira Nakashima} and Gabriele Comodi and Henrik Lund Frandsen}
+}</pre>
+              </div>
+            </details>
+          </li>
+          <li id="ref-2">
+            <p>Lingkang Jin, Rafael Nogueira Nakashima, Henrik Lund Frandsen, Gabriele Comodi. <cite>Alkaline Electrolysis for Green Hydrogen Production: Techno-Economic Analysis of Temperature Influence and Control.</cite> ECOS 2023, Las Palmas de Gran Canaria, 908–919. <a href="https://doi.org/10.52202/069564-0082">doi:10.52202/069564-0082</a></p>
+            <details class="bib">
+              <summary class="bib-toggle">BibTeX</summary>
+              <div class="bib-body">
+                <button class="copy" type="button" data-copy="bib-2">Copy BibTeX</button>
+<pre id="bib-2">@inproceedings{Jin2023AlkalineControl,
+  title     = {{Alkaline Electrolysis for Green Hydrogen Production: Techno-Economic Analysis of Temperature Influence and Control}},
+  booktitle = {36th International Conference on Efficiency, Cost, Optimization, Simulation and Environmental Impact of Energy Systems (ECOS 2023)},
+  author    = {Jin, Lingkang and Nogueira Nakashima, Rafael and Lund Frandsen, Henrik and Comodi, Gabriele},
+  year      = {2023},
+  pages     = {908--919},
+  address   = {Las Palmas de Gran Canaria, Spain},
+  isbn      = {978-1-7138-7492-8},
+  doi       = {10.52202/069564-0082}
+}</pre>
+              </div>
+            </details>
+          </li>
+        </ol>
+        <p class="note-inline">GitHub also reads <a href="https://github.com/Lingkangjin/AEC-Modelling/blob/main/CITATION.cff"><code>CITATION.cff</code></a> and shows a "Cite this repository" button. <a class="more" href="references.html">Browse all literature references by model component</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="foot-who">
+      <p class="foot-name">Lingkang Jin</p>
+      <p>Eindhoven University of Technology</p>
+      <p><a href="mailto:l.jin@tue.nl">l.jin@tue.nl</a></p>
+    </div>
+    <div class="foot-what">
+      <p>The package was developed during a visiting PhD period at DTU Energy in 2022. Code released under the <a href="https://github.com/Lingkangjin/AEC-Modelling/blob/main/LICENSE">MIT License</a>.</p>
+      <p><a href="https://github.com/Lingkangjin/AEC-Modelling">GitHub</a> <a href="https://pypi.org/project/aec-modelling/">PyPI</a> <a href="https://github.com/Lingkangjin/AEC-Modelling/issues">Report an issue</a></p>
+    </div>
+  </footer>
+</body>
+</html>

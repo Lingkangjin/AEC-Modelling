@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from aec_modelling import datasets, fit_polarization, sample_points
-from aec_modelling.plotting import plot_fit, plot_overpotentials
+from aec_modelling.plotting import plot_fit, plot_overpotentials, use_style
 
 OUT = Path(__file__).parent / "figures"
 OUT.mkdir(exist_ok=True)
@@ -33,10 +33,11 @@ print(fit.summary())
 print("\nValidation on all points, per temperature:")
 print(fit.evaluate(df, by="T").round(4).to_string(index=False))
 
-fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), layout="constrained")
+use_style()
+fig, axes = plt.subplots(1, 2, figsize=(10, 4), layout="constrained")
 plot_fit(fit, df, calibration=calibration, ax=axes[0], j=np.linspace(50, 400, 100))
-axes[0].set_title("Sakas et al. (2022): calibration vs. validation")
+axes[0].set_title("Sakas et al. (2022): 20 points calibrate, all points validate")
 plot_overpotentials(fit.model, np.linspace(50, 400, 100), 353.15, ax=axes[1])
 
-fig.savefig(OUT / "02_fit_sakas.png", dpi=150)
+fig.savefig(OUT / "02_fit_sakas.png")
 plt.show()

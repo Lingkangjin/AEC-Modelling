@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from aec_modelling import AECModel
-from aec_modelling.plotting import plot_overpotentials
+from aec_modelling.plotting import plot_overpotentials, temperature_colors, use_style
 
 OUT = Path(__file__).parent / "figures"
 OUT.mkdir(exist_ok=True)
@@ -27,16 +27,23 @@ print(f"j at 1.9 V, 80 degC = {cell.current_density(1.9, 353.15):.1f} mA/cm2")
 print()
 print(cell.overpotentials([100, 300, 500], 353.15).round(4).to_string(index=False))
 
-fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), layout="constrained")
+use_style()
+fig, axes = plt.subplots(1, 2, figsize=(10, 4), layout="constrained")
 
-for T_c in (50, 60, 70, 80, 90):
-    axes[0].plot(j, cell.voltage(j, T_c + 273.15), label=f"{T_c} °C")
-axes[0].set(xlabel="j [mA/cm$^2$]", ylabel="$V_{cell}$ [V]", title="Effect of temperature")
-axes[0].legend(frameon=False)
-axes[0].grid(alpha=0.3)
+temps = (50, 60, 70, 80, 90)
+for T_c, c in zip(temps, temperature_colors(len(temps))):
+    axes[0].plot(j, cell.voltage(j, T_c + 273.15), color=c, label=f"{T_c} °C")
+axes[0].set(
+    xlabel=r"Current density $j$ [mA cm$^{-2}$]",
+    ylabel=r"Cell voltage $V_\mathrm{cell}$ [V]",
+    title="Effect of temperature",
+    xlim=(0, 500),
+)
+axes[0].legend(loc="lower right")
+axes[0].grid(True)
 
 plot_overpotentials(cell, j, 353.15, ax=axes[1])
 
-fig.savefig(OUT / "01_quickstart.png", dpi=150)
+fig.savefig(OUT / "01_quickstart.png")
 print(f"\nFigure saved to {OUT / '01_quickstart.png'}")
 plt.show()

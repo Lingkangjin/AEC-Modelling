@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from aec_modelling import LumpedThermalModel, Stack, datasets, fit_polarization
+from aec_modelling.plotting import COLD, HOT, TERM_COLORS, use_style
 
 OUT = Path(__file__).parent / "figures"
 OUT.mkdir(exist_ok=True)
@@ -44,20 +45,36 @@ t = np.linspace(0, 4 * 3600, 400)
 load = lambda t: I_nom if t < 2 * 3600 else 0.5 * I_nom  # noqa: E731
 sim = thermal.simulate(t, I=load, T_in=T_in, m_lye=m_lye, T0=313.15)
 
-fig, axes = plt.subplots(3, 1, figsize=(8, 9), sharex=True, layout="constrained")
+use_style()
+fig, axes = plt.subplots(3, 1, figsize=(7, 7.5), sharex=True, layout="constrained")
 h = sim["t"] / 3600
-axes[0].plot(h, sim["T"] - 273.15, label="stack / lye outlet")
-axes[0].plot(h, sim["T_in"] - 273.15, "--", label="lye inlet")
-axes[0].set_ylabel("T [°C]")
-axes[1].plot(h, sim["V_cell"], label="$V_{cell}$")
-axes[1].plot(h, sim["efficiency"], label="HHV efficiency")
-axes[1].set_ylabel("[V] / [-]")
-for k in ("Q_gen", "Q_lye", "Q_loss"):
-    axes[2].plot(h, sim[k] / 1000, label=k)
-axes[2].set(ylabel="Heat [kW]", xlabel="time [h]")
-for ax in axes:
-    ax.legend(frameon=False)
-    ax.grid(alpha=0.3)
+axes[0].plot(h, sim["T"] - 273.15, color=HOT, label="stack and lye outlet")
+axes[0].plot(h, sim["T_in"] - 273.15, "--", color=COLD, label="lye inlet")
+axes[0].set(ylabel="Temperature [°C]", title="Cold start at full load, 50 % load after 2 h")
 
-fig.savefig(OUT / "04_lumped_thermal.png", dpi=150)
+axes[1].plot(h, sim["V_cell"], color=TERM_COLORS["rev"], label=r"$V_\mathrm{cell}$")
+axes[1].set_ylabel(r"Cell voltage $V_\mathrm{cell}$ [V]")
+eff = axes[1].twinx()
+eff.plot(h, 100 * sim["efficiency"], color=TERM_COLORS["act"], label="HHV efficiency")
+eff.set_ylabel("HHV efficiency [%]")
+axes[1].tick_params(right=False, which="both")
+lines = axes[1].get_lines() + eff.get_lines()
+axes[1].legend(lines, [ln.get_label() for ln in lines], loc="center right")
+
+labels = {
+    "Q_gen": r"$\dot Q_\mathrm{gen}$, generated",
+    "Q_lye": r"$\dot Q_\mathrm{lye}$, carried away by the lye",
+    "Q_loss": r"$\dot Q_\mathrm{loss}$, lost to ambient",
+}
+colors = {"Q_gen": HOT, "Q_lye": COLD, "Q_loss": "#4a5a60"}
+for k, lab in labels.items():
+    axes[2].plot(h, sim[k] / 1000, color=colors[k], label=lab)
+axes[2].set(ylabel="Heat flow [kW]", xlabel="Time [h]", xlim=(0, h.max()))
+for ax in axes:
+    ax.axvline(2, color="#a9b4b2", lw=0.8, ls=":")
+    ax.grid(True)
+axes[0].legend(loc="lower right")
+axes[2].legend(loc="upper right")
+
+fig.savefig(OUT / "04_lumped_thermal.png")
 plt.show()

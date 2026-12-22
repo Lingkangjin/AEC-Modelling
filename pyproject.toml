@@ -46,6 +46,10 @@ dev = [
     "ruff>=0.5",
     "build>=1.0",
 ]
+site = [
+    "markdown>=3.5",
+    "pymdown-extensions>=10",
+]
 
 [project.urls]
 Homepage = "https://github.com/Lingkangjin/AEC-Modelling"

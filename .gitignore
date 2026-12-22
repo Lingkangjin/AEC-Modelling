@@ -23,3 +23,6 @@ env/
 # Outputs produced by the examples
 examples/figures/
 *.log
+
+# Built website (scripts/build_site.py)
+_site/

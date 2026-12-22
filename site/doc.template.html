@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} | aec-modelling</title>
+  <meta name="description" content="{{ description }}">
+  <meta name="author" content="Lingkang Jin">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+          onload="renderMathInElement(document.querySelector('.doc-body'), {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}], throwOnError: false})"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-head">
+    <a class="wordmark" href="./">aec-modelling</a>
+    <nav aria-label="Sections">
+      <a href="./#demo">Demo</a>
+      <a href="model.html"{{ nav_model_current }}>Model</a>
+      <a href="references.html"{{ nav_references_current }}>References</a>
+      <a href="./#validation">Validation</a>
+      <a href="./#thermal">Thermal</a>
+      <a href="./#cite">Cite</a>
+      <a href="https://github.com/Lingkangjin/AEC-Modelling">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div class="doc">
+      <nav class="doc-toc" aria-label="On this page">
+        {{ toc }}
+      </nav>
+      <article class="doc-body">
+        {{ content }}
+        <div class="doc-cite">
+          <p>The model, its assumptions and its validation are published in
+            L. Jin, R. Nogueira Nakashima, G. Comodi, H. Lund Frandsen,
+            <cite>Alkaline electrolysis for green hydrogen production: A novel, simple model for thermo-electrochemical coupled system analysis</cite>,
+            Applied Thermal Engineering 262 (2025) 125154,
+            <a href="https://doi.org/10.1016/j.applthermaleng.2024.125154">doi:10.1016/j.applthermaleng.2024.125154</a>.</p>
+          <p>Its use for temperature control and techno-economic analysis is in
+            <a href="https://doi.org/10.52202/069564-0082">ECOS 2023, 908–919</a>.
+            <a href="./#cite">BibTeX for both</a>.</p>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="foot-who">
+      <p class="foot-name">Lingkang Jin</p>
+      <p>Eindhoven University of Technology</p>
+      <p><a href="mailto:l.jin@tue.nl">l.jin@tue.nl</a></p>
+    </div>
+    <div class="foot-what">
+      <p>This page is generated from <a href="https://github.com/Lingkangjin/AEC-Modelling/blob/main/{{ source_path }}"><code>{{ source_path }}</code></a>. Code released under the <a href="https://github.com/Lingkangjin/AEC-Modelling/blob/main/LICENSE">MIT License</a>.</p>
+      <p><a href="https://github.com/Lingkangjin/AEC-Modelling">GitHub</a> <a href="https://pypi.org/project/aec-modelling/">PyPI</a> <a href="https://github.com/Lingkangjin/AEC-Modelling/issues">Report an issue</a></p>
+    </div>
+  </footer>
+</body>
+</html>
