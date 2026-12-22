@@ -254,8 +254,12 @@ AEC-Modelling/
 ├── data/
 │   ├── raw/                        # original raw data files
 │   └── legacy_fitting_parameters/  # Kibria/Miles fits from the earlier detailed model
-├── scripts/prepare_datasets.py     # raw -> tidy dataset conversion script
-└── docs/                           # model equations and figures
+├── scripts/
+│   ├── prepare_datasets.py         # raw -> tidy dataset conversion script
+│   ├── build_site.py               # build & serve the static website into _site/
+│   └── check_site_model.mjs        # verify the JS model port against Python
+├── site/                           # project website sources (GitHub Pages)
+└── docs/                           # model equations, references, and figures
 ```
 
 ## Development
@@ -266,6 +270,27 @@ uv run pytest                 # run test suite
 uv run ruff check .           # lint
 uv run ruff format .          # format
 uv build                      # build sdist + wheel into dist/
+```
+
+### Previewing the website locally
+
+The interactive project website (published at https://lingkangjin.github.io/AEC-Modelling/) can be built and tested locally into `_site/`:
+
+```bash
+uv sync --extra site                         # or: python -m pip install -e ".[site]"
+python scripts/build_site.py --serve         # build into _site/ and start a local server
+```
+
+Then open **http://127.0.0.1:8000** in your browser (use `--port 8080` to pick a different port):
+
+- Main page & interactive demo: `http://127.0.0.1:8000/`
+- Model description: `http://127.0.0.1:8000/model.html`
+- References by component: `http://127.0.0.1:8000/references.html`
+
+To verify that the browser JavaScript implementation matches the Python package:
+
+```bash
+node scripts/check_site_model.mjs
 ```
 
 - **Adding a dataset:** Place the raw file in `data/raw/`, register a `DatasetInfo` entry in `src/aec_modelling/datasets.py` and a builder function in `scripts/prepare_datasets.py`, then run `python scripts/prepare_datasets.py`.
