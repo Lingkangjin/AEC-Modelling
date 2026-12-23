@@ -631,7 +631,11 @@ async function initDemo() {
 function start() {
   typeset();
   initCopy();
-  initStack3D(document.getElementById("stack3d"), document.getElementById("stack3d-replay"));
+  initStack3D(
+    document.getElementById("stack3d"),
+    document.getElementById("stack3d-replay"),
+    document.getElementById("stack3d-caption"),
+  );
   initFlow();
   initDemo();
 }

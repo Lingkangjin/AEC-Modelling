@@ -1,11 +1,12 @@
-// Lightweight 3D product-assembly & turntable animation of an alkaline electrolyser stack:
-// 1) starts from a single circular bipolar cell,
-// 2) stacks all 16 circular cells + separators,
-// 3) mounts the two octagonal end plates and threads the four tie rods,
-// 4) screws the eight hex bolts/nuts onto the end plates,
-// 5) continues smooth 360° turntable rotation (with click-and-drag orbit).
-// Uses exact back-to-front layer ordering along the stack axis so convex parts never
-// clip, bleed through, or disappear at any angle.
+// Lightweight 3D product-assembly & turntable animation of a circular pressurised
+// alkaline water electrolyser (AWE/AEC) stack:
+//   1) Single circular bipolar cell
+//   2) Stacking 16 bipolar cells + Zirfon separator rings + insulating end liners
+//   3) Mounting heavy octagonal end plates with flanged KOH inlet & H2 / O2 outlet nozzles
+//   4) Inserting the 4 tie rods (with attached hex bolt heads) & spinning front nuts tight
+//   5) Continuous 360° turntable showcase (with interactive click-and-drag orbit)
+// Uses exact hierarchical back-to-front layer ordering along the stack axis so convex
+// parts never clip, bleed through, or disappear at any angle.
 
 const INK = "#263238";
 
@@ -90,56 +91,143 @@ function makePrism(cx, cy, z0, z1, r, sides, angleOffset, color, opts = {}) {
   return { center: [cx, cy, (z0 + z1) * 0.5], faces };
 }
 
+// Build a flanged pipe nozzle protruding along dir * Z (+1 = front plate, -1 = back plate).
+function makeNozzle(cx, cy, zBase, dir, pipeR, pipeLen, flangeR, flangeT, color, boreColor) {
+  const zSpan = (a, b) => (dir > 0 ? [zBase + a, zBase + b] : [zBase - b, zBase - a]);
+  const [b0, b1] = zSpan(0, pipeLen - flangeT);
+  const [f0, f1] = zSpan(pipeLen - flangeT, pipeLen);
+  const [o0, o1] = zSpan(pipeLen, pipeLen + 0.008);
+
+  const barrel = makePrism(cx, cy, b0, b1, pipeR, 16, 0, color, {
+    caps: false,
+    edgeMode: "rim",
+    lw: 1.0,
+  });
+  const flange = makePrism(cx, cy, f0, f1, flangeR, 18, 0, color, {
+    caps: true,
+    strokeCap: true,
+    edgeMode: "rim",
+    lw: 1.1,
+  });
+  const bore = makePrism(cx, cy, o0, o1, pipeR * 0.62, 14, 0, boreColor, {
+    caps: true,
+    strokeCap: true,
+    edgeMode: "none",
+    lw: 0.9,
+  });
+  return {
+    dir,
+    center: [cx, cy, zBase + dir * pipeLen * 0.5],
+    tip: [cx, cy, zBase + dir * pipeLen],
+    barrel,
+    flange,
+    bore,
+  };
+}
+
 function buildStackScene() {
-  const plateR = 1.06;
+  const plateR = 1.08;
   const plateT = 0.19;
+  const insT = 0.045; // PTFE/PPS electrical insulation liner inside each end plate
   const cellSpan = 2.25;
-  const zBack = -cellSpan / 2 - plateT;
-  const zFront = cellSpan / 2;
+  const zBackIns = -cellSpan / 2 - insT;
+  const zBack = zBackIns - plateT;
+  const zFrontIns = cellSpan / 2;
+  const zFront = zFrontIns + insT;
+  const zFrontFace = zFront + plateT;
   const octOffset = Math.PI / 8;
 
-  const plateColor = "#d8e3cd";
-  const cellColor = "#f4f7f6";
-  const gasketColor = "#7a8b8c";
-  const rodColor = "#bcc6c5";
-  const boltColor = "#4e5e64";
+  const plateColor = "#d8e3cd";  // octagonal structural steel end plate
+  const insColor = "#e5eceb";    // electrical insulating liner
+  const cellColor = "#f4f7f6";   // circular nickel-plated bipolar plate
+  const gasketColor = "#7a8b8c"; // Zirfon diaphragm / gasket frame
+  const rodColor = "#bcc6c5";    // stainless tie rod
+  const washerColor = "#90a1a5"; // Belleville spring washer
+  const boltColor = "#4a5a60";   // hex bolt head / nut
+  const lyeInColor = "#3b6fb6";  // cold KOH lye inlet
+  const h2OutColor = "#b8402c";  // warm H2 + lye outlet
+  const o2OutColor = "#c08a1e";  // warm O2 + lye outlet
 
+  // Structural octagonal end plates + inner insulating liners
   const backPlate = makePrism(0, 0, zBack, zBack + plateT, plateR, 8, octOffset, plateColor, {
     caps: true,
     strokeCap: true,
     edgeMode: "all",
     lw: 1.4,
   });
-  const frontPlate = makePrism(0, 0, zFront, zFront + plateT, plateR, 8, octOffset, plateColor, {
+  const backInsulator = makePrism(0, 0, zBackIns, zBackIns + insT, 0.78, 28, 0, insColor, {
+    caps: true,
+    strokeCap: true,
+    edgeMode: "rim",
+    lw: 0.9,
+  });
+  const frontInsulator = makePrism(0, 0, zFrontIns, zFrontIns + insT, 0.78, 28, 0, insColor, {
+    caps: true,
+    strokeCap: true,
+    edgeMode: "rim",
+    lw: 0.9,
+  });
+  const frontPlate = makePrism(0, 0, zFront, zFrontFace, plateR, 8, octOffset, plateColor, {
     caps: true,
     strokeCap: true,
     edgeMode: "all",
     lw: 1.4,
   });
 
-  const boltOffset = 0.57;
+  // Z-flow flanged process nozzles on opposite end plates:
+  // Front end plate (+Z, bottom) = cold KOH lye inlet
+  // Back end plate (-Z, top)     = warm H2 + lye outlet & O2 + lye outlet
+  const frontNozzles = [
+    {
+      ...makeNozzle(0, 0.48, zFrontFace, 1, 0.088, 0.25, 0.145, 0.055, lyeInColor, "#23436e"),
+      label: "KOH lye in",
+      labelColor: "#2f5d8a",
+      dx: 0.36,
+      dy: 0.42,
+    },
+  ];
+  const backNozzles = [
+    {
+      ...makeNozzle(-0.27, -0.44, zBack, -1, 0.078, 0.25, 0.132, 0.052, h2OutColor, "#6d2519"),
+      label: "H₂ + lye out",
+      labelColor: "#b8402c",
+      dx: -0.52,
+      dy: -0.46,
+    },
+    {
+      ...makeNozzle(0.27, -0.44, zBack, -1, 0.078, 0.25, 0.132, 0.052, o2OutColor, "#735111"),
+      label: "O₂ + lye out",
+      labelColor: "#9a6b0d",
+      dx: 0.52,
+      dy: -0.46,
+    },
+  ];
+
+  // Four corner tie-rod positions (outside circular cells: dist 0.82 > cellR 0.68 + rodR 0.052)
+  const boltOffset = 0.58;
   const corners = [
     [-boltOffset, -boltOffset],
     [boltOffset, -boltOffset],
     [boltOffset, boltOffset],
     [-boltOffset, boltOffset],
   ];
+  const rodR = 0.052;
   const boltR = 0.11;
   const boltH = 0.085;
-  const backBolts = corners.map(([bx, by]) => ({
+  const washerR = 0.135;
+  const washerT = 0.028;
+
+  // Back bolt heads + washers (rigidly attached to the back end of the 4 tie rods)
+  const backTieHeads = corners.map(([bx, by]) => ({
     bx,
     by,
-    prism: makePrism(bx, by, zBack - boltH, zBack, boltR, 6, 0, boltColor, {
+    washer: makePrism(bx, by, zBack - washerT, zBack, washerR, 14, 0, washerColor, {
       caps: true,
       strokeCap: true,
-      edgeMode: "all",
-      lw: 1.1,
+      edgeMode: "rim",
+      lw: 0.9,
     }),
-  }));
-  const frontBolts = corners.map(([bx, by]) => ({
-    bx,
-    by,
-    prism: makePrism(bx, by, zFront + plateT, zFront + plateT + boltH, boltR, 6, 0, boltColor, {
+    head: makePrism(bx, by, zBack - washerT - boltH, zBack - washerT, boltR, 6, 0, boltColor, {
       caps: true,
       strokeCap: true,
       edgeMode: "all",
@@ -147,13 +235,37 @@ function buildStackScene() {
     }),
   }));
 
+  // Front threaded rod tips + Belleville washers + hex nuts
+  const frontNuts = corners.map(([bx, by]) => ({
+    bx,
+    by,
+    tip: makePrism(bx, by, zFrontFace, zFrontFace + washerT + boltH + 0.05, rodR, 10, 0, rodColor, {
+      caps: true,
+      strokeCap: true,
+      edgeMode: "rim",
+      lw: 0.85,
+    }),
+    washer: makePrism(bx, by, zFrontFace, zFrontFace + washerT, washerR, 14, 0, washerColor, {
+      caps: true,
+      strokeCap: true,
+      edgeMode: "rim",
+      lw: 0.9,
+    }),
+    nut: makePrism(bx, by, zFrontFace + washerT, zFrontFace + washerT + boltH, boltR, 6, 0, boltColor, {
+      caps: true,
+      strokeCap: true,
+      edgeMode: "all",
+      lw: 1.1,
+    }),
+  }));
+
+  // Middle cell pack: 16 circular bipolar cells + Zirfon separator rings + segmented tie rods
   const nCells = 16;
-  const centerIdx = Math.floor(nCells / 2); // seed cell shown first
+  const centerIdx = Math.floor(nCells / 2);
   const pitch = cellSpan / nCells;
   const cellR = 0.68;
   const discT = pitch * 0.68;
   const gapT = pitch - discT;
-  const rodR = 0.052;
   const slices = [];
 
   for (let k = 0; k < nCells; k++) {
@@ -193,10 +305,25 @@ function buildStackScene() {
     });
   }
 
-  return { nCells, centerIdx, backBolts, backPlate, slices, frontPlate, frontBolts };
+  return {
+    nCells,
+    centerIdx,
+    zBack,
+    corners,
+    rodR,
+    rodColor,
+    backTieHeads,
+    backNozzles,
+    backPlate,
+    backInsulator,
+    slices,
+    frontInsulator,
+    frontPlate,
+    frontNozzles,
+    frontNuts,
+  };
 }
 
-// Transform a point with optional local Z translation and axial spin around (cx, cy)
 function applyPartTransform(p, tz, spinAngle, spinCx, spinCy) {
   let x = p[0], y = p[1], z = p[2] + tz;
   if (spinAngle) {
@@ -209,7 +336,7 @@ function applyPartTransform(p, tz, spinAngle, spinCx, spinCy) {
   return [x, y, z];
 }
 
-export function initStack3D(canvas, replayBtn) {
+export function initStack3D(canvas, replayBtn, captionEl) {
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -219,25 +346,34 @@ export function initStack3D(canvas, replayBtn) {
   const lightDir = norm3([-0.5, -0.7, 0.75]);
 
   // Assembly timeline (seconds)
-  const T_CELL_HOLD = 0.7;      // single circular cell alone
-  const T_STACK_START = 0.7;    // remaining cells slide in outward from center
-  const T_STACK_END = 3.1;
-  const T_PLATES_START = 3.0;   // octagonal end plates clamp inward
-  const T_PLATES_END = 4.2;
-  const T_RODS_START = 3.9;     // four tie rods thread through the stack
-  const T_RODS_END = 5.0;
-  const T_BOLTS_START = 4.8;    // eight hex bolts spin & screw in
-  const T_BOLTS_END = 6.2;
+  const T_STACK_START = 0.9;
+  const T_STACK_END = 3.3;
+  const T_PLATES_START = 3.2;
+  const T_PLATES_END = 4.6;
+  const T_RODS_START = 4.5;   // tie rods + attached back bolt heads slide through together
+  const T_RODS_END = 5.9;
+  const T_NUTS_START = 5.5;   // front Belleville washers & hex nuts spin tight onto rod tips
+  const T_NUTS_END = 6.9;
+  const T_CAPTION_FADE = 8.8; // caption fades out smoothly after assembly completes
 
-  let animTime = reduceMotion ? T_BOLTS_END + 1 : 0;
-  let yaw = -0.62;
-  let pitch = -0.42;
+  const STAGES = [
+    [0, "1 / 5 · Single circular bipolar cell"],
+    [T_STACK_START, "2 / 5 · Stacking 16 cells & Zirfon separators"],
+    [T_PLATES_START, "3 / 5 · Clamping end plates, KOH inlet & H₂/O₂ outlets"],
+    [T_RODS_START, "4 / 5 · Inserting tie-rod bolts & tightening nuts"],
+    [T_NUTS_END, "5 / 5 · Pressurised alkaline stack assembled"],
+  ];
+
+  let animTime = reduceMotion ? T_CAPTION_FADE + 2 : 0;
+  let yaw = -0.58;
+  let pitch = -0.40;
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
   let inView = true;
   let rafId = 0;
   let lastTime = 0;
+  let lastCaption = "";
 
   if (replayBtn) {
     if (reduceMotion) {
@@ -245,8 +381,26 @@ export function initStack3D(canvas, replayBtn) {
     } else {
       replayBtn.addEventListener("click", () => {
         animTime = 0;
+        lastCaption = "";
         startLoop();
       });
+    }
+  }
+
+  function updateCaption() {
+    if (!captionEl) return;
+    if (reduceMotion || animTime >= T_CAPTION_FADE) {
+      captionEl.classList.add("is-faded");
+      return;
+    }
+    captionEl.classList.remove("is-faded");
+    let text = STAGES[0][1];
+    for (const [t, label] of STAGES) {
+      if (animTime >= t) text = label;
+    }
+    if (text !== lastCaption) {
+      captionEl.textContent = text;
+      lastCaption = text;
     }
   }
 
@@ -263,12 +417,14 @@ export function initStack3D(canvas, replayBtn) {
 
   function draw() {
     resize();
+    updateCaption();
+
     const W = canvas.width;
     const H = canvas.height;
     ctx.clearRect(0, 0, W, H);
 
-    const scale = Math.min(W, H) * 0.295;
-    const camDist = 7.2;
+    const scale = Math.min(W, H) * 0.285;
+    const camDist = 7.4;
     const cx = W * 0.5;
     const cy = H * 0.5;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -279,14 +435,13 @@ export function initStack3D(canvas, replayBtn) {
       return [cx + p[0] * scale * f, cy + p[1] * scale * f];
     };
 
-    // Assembly progress values in [0, 1]
     const stackProg = clamp01((animTime - T_STACK_START) / (T_STACK_END - T_STACK_START));
     const plateProg = easeOutCubic(clamp01((animTime - T_PLATES_START) / (T_PLATES_END - T_PLATES_START)));
     const rodProg = easeInOutCubic(clamp01((animTime - T_RODS_START) / (T_RODS_END - T_RODS_START)));
-    const boltProg = easeOutCubic(clamp01((animTime - T_BOLTS_START) / (T_BOLTS_END - T_BOLTS_START)));
+    const nutProg = easeOutCubic(clamp01((animTime - T_NUTS_START) / (T_NUTS_END - T_NUTS_START)));
 
     // Grounded shadow grows smoothly as the stack assembles
-    const shadowRx = scale * (0.65 + 0.8 * easeOutCubic(stackProg));
+    const shadowRx = scale * (0.62 + 0.88 * easeOutCubic(stackProg));
     const shadowY = cy + scale * 1.18;
     const grad = ctx.createRadialGradient(cx, shadowY, scale * 0.08, cx, shadowY, shadowRx);
     grad.addColorStop(0, "rgba(38, 50, 56, 0.14)");
@@ -363,27 +518,148 @@ export function initStack3D(canvas, replayBtn) {
       if (alpha < 1) ctx.globalAlpha = prevAlpha;
     };
 
-    const drawBolts = (bolts, sign) => {
-      if (boltProg <= 0) return;
-      const tz = sign * (1 - boltProg) * 0.52;
-      const spin = sign * (1 - boltProg) * Math.PI * 3.0; // 1.5 full screwing turns
-      const alpha = clamp01(boltProg * 3.5);
-      const ordered = bolts
-        .map((b) => ({
-          b,
-          z: xform([b.prism.center[0], b.prism.center[1], b.prism.center[2] + tz])[2],
-        }))
-        .sort((a, b) => a.z - b.z);
-      for (const { b } of ordered) {
-        drawPrism(b.prism, { alpha, tz, spin, spinCx: b.bx, spinCy: b.by });
-      }
-    };
-
     const axisZ = xform([0, 0, 1]);
     const frontFacing = axisZ[2] >= 0;
     const orderedSlices = frontFacing ? scene.slices : [...scene.slices].reverse();
 
-    // Per-slice cell arrival timing: center cell is present from t=0, others cascade outward
+    // Back end accessories (2 top H2/O2 outlet nozzles on back plate + 4 sliding tie-rod bolt heads)
+    const drawBackTieAssemblies = () => {
+      const items = [];
+
+      if (plateProg > 0) {
+        const plateTz = -(1 - plateProg) * 0.82;
+        const plateAlpha = clamp01(plateProg * 2.8);
+        for (const noz of scene.backNozzles) {
+          items.push({
+            z: xform([noz.center[0], noz.center[1], noz.center[2] + plateTz])[2],
+            draw: () => {
+              // On back plate (-Z), outer tip is further in -Z (drawn first when frontFacing)
+              if (frontFacing) {
+                drawPrism(noz.bore, { alpha: plateAlpha, tz: plateTz });
+                drawPrism(noz.flange, { alpha: plateAlpha, tz: plateTz });
+                drawPrism(noz.barrel, { alpha: plateAlpha, tz: plateTz });
+              } else {
+                drawPrism(noz.barrel, { alpha: plateAlpha, tz: plateTz });
+                drawPrism(noz.flange, { alpha: plateAlpha, tz: plateTz });
+                drawPrism(noz.bore, { alpha: plateAlpha, tz: plateTz });
+              }
+            },
+          });
+        }
+      }
+
+      if (rodProg > 0) {
+        const slideBack = -(1 - rodProg) * 1.15;
+        const alpha = clamp01(rodProg * 4);
+        for (const item of scene.backTieHeads) {
+          items.push({
+            z: xform([item.bx, item.by, scene.zBack + slideBack * 0.5])[2],
+            draw: () => {
+              const tailLen = -slideBack;
+              const tail =
+                tailLen > 0.02
+                  ? makePrism(
+                      item.bx,
+                      item.by,
+                      scene.zBack - tailLen,
+                      scene.zBack,
+                      scene.rodR,
+                      8,
+                      0,
+                      scene.rodColor,
+                      { caps: false, edgeMode: "axial", lw: 0.85 },
+                    )
+                  : null;
+              if (frontFacing) {
+                drawPrism(item.head, { alpha, tz: slideBack });
+                drawPrism(item.washer, { alpha, tz: slideBack });
+                drawPrism(tail, { alpha });
+              } else {
+                drawPrism(tail, { alpha });
+                drawPrism(item.washer, { alpha, tz: slideBack });
+                drawPrism(item.head, { alpha, tz: slideBack });
+              }
+            },
+          });
+        }
+      }
+
+      items.sort((a, b) => a.z - b.z);
+      for (const it of items) it.draw();
+    };
+
+    // Front accessories (3 flanged inlet/outlet nozzles + 4 threaded rod tips, washers & spinning nuts)
+    const drawFrontAccessories = () => {
+      const items = [];
+
+      // Flanged nozzles mounted directly on the front end plate (move with the plate!)
+      if (plateProg > 0) {
+        const plateTz = (1 - plateProg) * 0.82;
+        const plateAlpha = clamp01(plateProg * 2.8);
+        for (const noz of scene.frontNozzles) {
+          items.push({
+            z: xform([noz.center[0], noz.center[1], noz.center[2] + plateTz])[2],
+            draw: () => {
+              if (frontFacing) {
+                drawPrism(noz.barrel, { alpha: plateAlpha, tz: plateTz });
+                drawPrism(noz.flange, { alpha: plateAlpha, tz: plateTz });
+                drawPrism(noz.bore, { alpha: plateAlpha, tz: plateTz });
+              } else {
+                drawPrism(noz.bore, { alpha: plateAlpha, tz: plateTz });
+                drawPrism(noz.flange, { alpha: plateAlpha, tz: plateTz });
+                drawPrism(noz.barrel, { alpha: plateAlpha, tz: plateTz });
+              }
+            },
+          });
+        }
+      }
+
+      // Threaded rod tips appear as the rods finish sliding through; nuts spin onto them
+      const tipAlpha = clamp01((rodProg - 0.78) / 0.22);
+      const nutAlpha = clamp01(nutProg * 3.5);
+      const nutTz = (1 - nutProg) * 0.45;
+      const nutSpin = (1 - nutProg) * Math.PI * 4.0; // 2 full tightening turns
+
+      if (tipAlpha > 0 || nutAlpha > 0) {
+        for (const fn of scene.frontNuts) {
+          items.push({
+            z: xform([fn.bx, fn.by, fn.nut.center[2] + nutTz * 0.5])[2],
+            draw: () => {
+              if (frontFacing) {
+                if (tipAlpha > 0) drawPrism(fn.tip, { alpha: tipAlpha });
+                if (nutAlpha > 0) {
+                  drawPrism(fn.washer, { alpha: nutAlpha, tz: nutTz * 0.45 });
+                  drawPrism(fn.nut, {
+                    alpha: nutAlpha,
+                    tz: nutTz,
+                    spin: nutSpin,
+                    spinCx: fn.bx,
+                    spinCy: fn.by,
+                  });
+                }
+              } else {
+                if (nutAlpha > 0) {
+                  drawPrism(fn.nut, {
+                    alpha: nutAlpha,
+                    tz: nutTz,
+                    spin: nutSpin,
+                    spinCx: fn.bx,
+                    spinCy: fn.by,
+                  });
+                  drawPrism(fn.washer, { alpha: nutAlpha, tz: nutTz * 0.45 });
+                }
+                if (tipAlpha > 0) drawPrism(fn.tip, { alpha: tipAlpha });
+              }
+            },
+          });
+        }
+      }
+
+      items.sort((a, b) => a.z - b.z);
+      for (const it of items) it.draw();
+    };
+
+    // Per-slice cell arrival timing: center cell starts alone, remaining 15 cascade outward
     const maxDist = Math.max(scene.centerIdx, scene.nCells - 1 - scene.centerIdx);
     const sliceState = (slice) => {
       if (slice.distFromCenter === 0) {
@@ -400,7 +676,7 @@ export function initStack3D(canvas, replayBtn) {
       };
     };
 
-    // How many axial rod segments have threaded through from back (k=0) to front (k=nCells-1)
+    // Tie rods advance continuously from back (k=0) to front (k=nCells-1)
     const rodReach = rodProg * scene.nCells;
 
     const drawMiddle = () => {
@@ -418,12 +694,10 @@ export function initStack3D(canvas, replayBtn) {
               .sort((a, b) => a.z - b.z)
           : [];
 
-        // 1. Tie rods behind this cell disc
         for (const item of rodsWithZ) {
           if (item.z < cellZ) drawPrism(item.r, { alpha: rodAlpha });
         }
 
-        // 2. Cell disc and separator gasket
         if (st.alpha > 0) {
           const gasketAlpha = st.alpha * clamp01(stackProg * 3);
           if (frontFacing) {
@@ -435,34 +709,109 @@ export function initStack3D(canvas, replayBtn) {
           }
         }
 
-        // 3. Tie rods in front of this cell disc
         for (const item of rodsWithZ) {
           if (item.z >= cellZ) drawPrism(item.r, { alpha: rodAlpha });
         }
       }
     };
 
-    const drawEndPlate = (plate, sign) => {
+    const drawEndPlateAssembly = (plate, ins, sign) => {
       if (plateProg <= 0) return;
-      drawPrism(plate, {
-        alpha: clamp01(plateProg * 2.8),
-        tz: sign * (1 - plateProg) * 0.85,
-      });
+      const tz = sign * (1 - plateProg) * 0.82;
+      const alpha = clamp01(plateProg * 2.8);
+      // Insulating liner is on the cell-facing side of each end plate
+      const insFirst = (sign === -1 && !frontFacing) || (sign === 1 && frontFacing);
+      if (insFirst) {
+        drawPrism(ins, { alpha, tz });
+        drawPrism(plate, { alpha, tz });
+      } else {
+        drawPrism(plate, { alpha, tz });
+        drawPrism(ins, { alpha, tz });
+      }
     };
 
-    // Exact hierarchical back-to-front layer order at every frame of the assembly
+    // Exact hierarchical back-to-front layer order at every frame
     if (frontFacing) {
-      drawBolts(scene.backBolts, -1);
-      drawEndPlate(scene.backPlate, -1);
+      drawBackTieAssemblies();
+      drawEndPlateAssembly(scene.backPlate, scene.backInsulator, -1);
       drawMiddle();
-      drawEndPlate(scene.frontPlate, 1);
-      drawBolts(scene.frontBolts, 1);
+      drawEndPlateAssembly(scene.frontPlate, scene.frontInsulator, 1);
+      drawFrontAccessories();
     } else {
-      drawBolts(scene.frontBolts, 1);
-      drawEndPlate(scene.frontPlate, 1);
+      drawFrontAccessories();
+      drawEndPlateAssembly(scene.frontPlate, scene.frontInsulator, 1);
       drawMiddle();
-      drawEndPlate(scene.backPlate, -1);
-      drawBolts(scene.backBolts, -1);
+      drawEndPlateAssembly(scene.backPlate, scene.backInsulator, -1);
+      drawBackTieAssemblies();
+    }
+
+    // 3D leader-line callouts for Z-flow: bottom KOH inlet (+Z) & top H2/O2 outlets (-Z)
+    const baseCalloutAlpha = clamp01((plateProg - 0.35) / 0.45);
+    if (baseCalloutAlpha > 0.02) {
+      const fontSize = Math.max(10.5, Math.min(12.5, W / (dpr * 33))) * dpr;
+      const drawNozzleCallouts = (nozzles, dirSign) => {
+        // Show callout whenever its end plate is facing forward or in 3/4 side view
+        const vis = clamp01((dirSign * axisZ[2] + 0.38) / 0.55);
+        const alpha = baseCalloutAlpha * vis;
+        if (alpha <= 0.02) return;
+
+        const plateTz = dirSign * (1 - plateProg) * 0.82;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = `600 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+        ctx.textBaseline = "middle";
+
+        for (const noz of nozzles) {
+          const pTip = project(xform([noz.tip[0], noz.tip[1], noz.tip[2] + plateTz]));
+          const pOut = project(
+            xform([noz.tip[0] + noz.dx, noz.tip[1] + noz.dy, noz.tip[2] + plateTz]),
+          );
+          const goLeft = pOut[0] < pTip[0];
+          const padX = 6 * dpr;
+          const textW = ctx.measureText(noz.label).width;
+          const elbowLen = 10 * dpr;
+
+          let lx = pOut[0] + (goLeft ? -elbowLen : elbowLen);
+          const ly = Math.max(fontSize, Math.min(H - fontSize, pOut[1]));
+          if (goLeft) {
+            lx = Math.max(textW + padX * 2, lx);
+          } else {
+            lx = Math.min(W - textW - padX * 2, lx);
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(pTip[0], pTip[1]);
+          ctx.lineTo(pOut[0], ly);
+          ctx.lineTo(lx, ly);
+          ctx.strokeStyle = noz.labelColor;
+          ctx.lineWidth = 1.25 * dpr;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(pTip[0], pTip[1], 2.4 * dpr, 0, Math.PI * 2);
+          ctx.fillStyle = noz.labelColor;
+          ctx.fill();
+
+          const pillH = fontSize * 1.45;
+          const pillW = textW + padX * 1.6;
+          const pillX = goLeft ? lx - pillW - 2 * dpr : lx + 2 * dpr;
+          const pillY = ly - pillH * 0.5;
+          ctx.fillStyle = "rgba(242, 244, 243, 0.88)";
+          ctx.fillRect(pillX, pillY, pillW, pillH);
+
+          ctx.fillStyle = noz.labelColor;
+          ctx.textAlign = goLeft ? "right" : "left";
+          ctx.fillText(
+            noz.label,
+            goLeft ? lx - padX * 0.8 - 2 * dpr : lx + padX * 0.8 + 2 * dpr,
+            ly,
+          );
+        }
+        ctx.restore();
+      };
+
+      drawNozzleCallouts(scene.frontNozzles, 1);
+      drawNozzleCallouts(scene.backNozzles, -1);
     }
   }
 
@@ -478,7 +827,7 @@ export function initStack3D(canvas, replayBtn) {
     if (!reduceMotion) {
       animTime += dt;
       if (!dragging) {
-        yaw += dt * 0.45;
+        yaw += dt * 0.42;
       }
     }
     draw();

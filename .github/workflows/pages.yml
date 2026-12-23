@@ -30,6 +30,8 @@ jobs:
       - name: Install package and site tools
         run: python -m pip install -e ".[site]"
       - name: Build site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/build_site.py
       - name: Check the JavaScript model against the Python package
         run: node scripts/check_site_model.mjs

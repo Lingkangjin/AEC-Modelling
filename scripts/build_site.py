@@ -26,7 +26,10 @@ import datetime as dt
 import functools
 import http.server
 import json
+import os
 import shutil
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import markdown
@@ -161,7 +164,45 @@ DOC_PAGES = [
 ]
 
 
-def render_doc_pages() -> None:
+GITHUB_REPO = "Lingkangjin/AEC-Modelling"
+
+STAR_SVG = (
+    '<svg class="gh-star" viewBox="0 0 16 16" aria-hidden="true">'
+    '<path fill="currentColor" d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612'
+    "a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347"
+    "l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28"
+    'l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>'
+)
+
+
+def fetch_github_stars(repo: str = GITHUB_REPO) -> int | None:
+    """Fetch repository star count at build time (zero client-side requests)."""
+    url = f"https://api.github.com/repos/{repo}"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "aec-modelling-site-builder",
+    }
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            count = data.get("stargazers_count")
+            return int(count) if count is not None else None
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError):
+        return None
+
+
+def github_stars_badge_html(stars: int | None) -> str:
+    if stars is None:
+        return ""
+    label = f"{stars / 1000:.1f}k" if stars >= 1000 else str(stars)
+    return f'<span class="gh-stars" aria-label="{stars} GitHub stars">{STAR_SVG}{label}</span>'
+
+
+def render_doc_pages(stars_badge: str) -> None:
     template = (SRC / "doc.template.html").read_text(encoding="utf-8")
     for spec in DOC_PAGES:
         md = markdown.Markdown(
@@ -184,6 +225,7 @@ def render_doc_pages() -> None:
                 "{{ nav_references_current }}",
                 ' aria-current="page"' if spec["nav_key"] == "references" else "",
             )
+            .replace("{{ github_stars_badge }}", stars_badge)
             .replace("{{ content }}", body)
             .replace("{{ toc }}", md.toc)
         )
@@ -198,6 +240,14 @@ def build() -> None:
     shutil.copytree(ROOT / "docs" / "images", OUT / "images")
     (OUT / "data").mkdir(exist_ok=True)
 
+    stars = fetch_github_stars()
+    stars_badge = github_stars_badge_html(stars)
+    index_path = OUT / "index.html"
+    index_path.write_text(
+        index_path.read_text(encoding="utf-8").replace("{{ github_stars_badge }}", stars_badge),
+        encoding="utf-8",
+    )
+
     electrolyzers = fit_electrolyzers()
     payload = {
         "generated": dt.date.today().isoformat(),
@@ -208,11 +258,13 @@ def build() -> None:
     (OUT / "data" / "reference.json").write_text(
         json.dumps(reference_values(electrolyzers)), encoding="utf-8"
     )
-    render_doc_pages()
+    render_doc_pages(stars_badge)
     (OUT / ".nojekyll").touch()
 
     for e in electrolyzers:
         print(f"  {e['label']:<15} R2 = {e['r2']:.4f}   RMSE = {e['rmse_mV']:.1f} mV")
+    if stars is not None:
+        print(f"  GitHub stars    {stars}")
     print(f"Site built in {OUT}")
 
 
