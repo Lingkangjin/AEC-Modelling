@@ -243,8 +243,13 @@ main { max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
   transition: opacity 600ms ease;
 }
 .stack3d-caption.is-faded { opacity: 0; }
+.stack3d-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.2rem;
+}
 .stack3d-replay {
-  margin-top: 0.1rem;
   font-family: var(--sans);
   font-size: 0.8rem;
   color: var(--nickel-2);
@@ -255,6 +260,35 @@ main { max-width: var(--page); margin: 0 auto; padding: 0 var(--gap); }
   text-underline-offset: 0.18em;
 }
 .stack3d-replay:hover { color: var(--nickel); }
+
+.zoom-ctl {
+  display: inline-flex;
+  align-items: stretch;
+  background: rgba(251, 252, 251, 0.94);
+  border: 1px solid var(--nickel);
+  border-radius: 4px;
+  overflow: hidden;
+  font-family: var(--sans);
+}
+.zoom-ctl button {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--zirfon-2);
+  color: var(--nickel);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.34rem 0.62rem;
+}
+.zoom-ctl button:last-child { border-right: 0; }
+.zoom-ctl button:hover { background: var(--nickel); color: var(--lye); }
+.zoom-ctl .zoom-pct {
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 3.3rem;
+}
+.zoom-ctl--sm button { font-size: 0.85rem; padding: 0.2rem 0.48rem; }
 @media (max-width: 860px) {
   .hero-top { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .stack3d { max-width: 18rem; }
@@ -539,6 +573,250 @@ thead th { font-weight: 600; border-bottom: 1.5px solid var(--nickel); }
 .plate figcaption { font-size: 0.88rem; color: var(--nickel-2); margin-top: 0.5rem; max-width: var(--measure); }
 .plate--narrow { max-width: 52rem; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.5rem; }
+
+/* ---- UNIVPM 3D lab & field validation ------------------------------------------------ */
+.lab-card {
+  margin-top: 1.5rem;
+  background: var(--paper);
+  border: 1px solid var(--zirfon-2);
+  padding: 1rem 1.1rem 1.1rem;
+}
+.lab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.2rem;
+  margin-bottom: 0.6rem;
+}
+.lab-views, .lab-carriers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.lab-carriers { margin-bottom: 0.75rem; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--nickel);
+  background: var(--lye);
+  border: 1px solid var(--zirfon);
+  padding: 0.28rem 0.65rem;
+  border-radius: 4px;
+}
+.pill:hover { border-color: var(--nickel); }
+.pill.is-active {
+  background: var(--nickel);
+  border-color: var(--nickel);
+  color: var(--lye);
+}
+.pill .dot {
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+.lab-badge-chk { font-size: 0.85rem; }
+.lab-stage { position: relative; }
+.lab-zoom {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  box-shadow: 0 2px 8px rgba(38, 50, 56, 0.12);
+}
+.lab3d {
+  display: block;
+  width: 100%;
+  aspect-ratio: 96 / 46;
+  border: 1px solid var(--zirfon-2);
+  cursor: grab;
+  touch-action: none;
+}
+.lab3d.is-dragging { cursor: grabbing; }
+.lab-info {
+  margin: 0.65rem 0 0.5rem;
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  color: var(--nickel-2);
+}
+.lab-inspector {
+  margin: 0.75rem 0 0.9rem;
+  padding: 1rem 1.15rem;
+  background: var(--lye);
+  border: 1px solid var(--zirfon);
+  border-left: 3px solid var(--rev);
+}
+.insp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.insp-head h4 {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--nickel);
+}
+.insp-sub {
+  margin: 0.15rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--nickel-2);
+}
+.insp-close {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--nickel);
+  background: var(--paper);
+  border: 1px solid var(--zirfon);
+  padding: 0.25rem 0.55rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.insp-close:hover { background: var(--nickel); color: var(--lye); }
+.insp-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.65rem 0;
+}
+.insp-spec {
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--nickel);
+  background: var(--paper);
+  border: 1px solid var(--zirfon-2);
+  padding: 0.18rem 0.5rem;
+  border-radius: 3px;
+}
+.insp-body {
+  font-size: 0.96rem;
+  margin: 0.4rem 0 0.75rem;
+}
+.insp-visuals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  margin: 0.75rem 0;
+}
+.insp-visuals--split {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+.insp-box {
+  background: var(--paper);
+  border: 1px solid var(--zirfon-2);
+  padding: 0.6rem 0.75rem;
+}
+.insp-label {
+  margin: 0 0 0.45rem;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--nickel-2);
+}
+.insp-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 38 / 28;
+  cursor: grab;
+  touch-action: none;
+}
+.insp-canvas--wide { aspect-ratio: 52 / 27; }
+.insp-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--sans);
+}
+.insp-disclaimer {
+  margin: 0.5rem 0 0;
+  padding: 0.4rem 0.6rem;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--nickel-2);
+  background: var(--lye);
+  border-left: 3px solid var(--act);
+}
+.insp-rel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.lab-legend { margin-top: 0.4rem; }
+.comp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+.comp-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  text-align: left;
+  padding: 0.42rem 0.55rem;
+  background: var(--lye);
+  border: 1px solid var(--zirfon-2);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  color: var(--nickel);
+}
+.comp-item:hover { border-color: var(--nickel); }
+.comp-item.is-active {
+  background: #fff;
+  border-color: var(--hot);
+  box-shadow: inset 3px 0 0 var(--hot);
+}
+.comp-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--nickel);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 0.05rem;
+}
+.comp-item.is-active .comp-num { background: var(--hot); }
+.comp-item b { display: block; font-weight: 600; line-height: 1.25; }
+.comp-item small { display: block; color: var(--nickel-2); font-size: 0.75rem; line-height: 1.3; margin-top: 0.1rem; }
+
+.univpm-results { margin-top: 2rem; }
+.univpm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem 1.2rem;
+}
+.univpm-head h3 { margin: 0 0 0.4rem; }
+.univpm-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--paper);
+  border: 1px solid var(--zirfon-2);
+}
+.univpm-plot svg text { font-family: var(--sans); font-size: 12px; fill: var(--nickel); }
+.univpm-plot svg .tick { font-variant-numeric: tabular-nums; fill: var(--nickel-2); font-size: 11px; }
+.univpm-plot svg .grid { stroke: var(--zirfon-2); stroke-width: 1; }
+.univpm-plot svg .axis { stroke: var(--nickel); stroke-width: 1.2; fill: none; }
 
 .refs { padding-left: 0; list-style: none; counter-reset: ref; }
 .refs > li { counter-increment: ref; position: relative; padding-left: 2.4rem; margin-bottom: 1.6rem; }

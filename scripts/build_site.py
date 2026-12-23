@@ -233,6 +233,104 @@ def render_doc_pages(stars_badge: str) -> None:
     (OUT / "doc.template.html").unlink()
 
 
+def build_univpm_data() -> dict:
+    """Fit and serialise the UNIVPM NaOH rooftop field campaign (22 June 2023)."""
+    df = datasets.load("univpm").copy()
+    df["time_dt"] = pd.to_datetime(df["time"])
+    df = df.sort_values("time_dt").reset_index(drop=True)
+    t0 = df["time_dt"].iloc[0]
+
+    # Wide bounds to accommodate the NaOH electrolyte low-j Tafel slope
+    w_proxy = 0.25
+    p0 = (0.5, 0.06, -5000.0, 15.0)
+    bounds = ((0.0, 0.01, -1.5e4, -10.0), (5.0, 1.0, 0.0, 40.0))
+
+    warm_mask = df["time_dt"] <= pd.Timestamp("2023-06-22 16:07:00")
+    steady_mask = (df["time_dt"] >= pd.Timestamp("2023-06-22 16:20:00")) & (df["V"] > 1.45)
+
+    w_df = df[warm_mask]
+    s_df = df[steady_mask]
+    fw = fit_polarization(w_df, w=w_proxy, p0=p0, bounds=bounds)
+    fs = fit_polarization(s_df, w=w_proxy, p0=p0, bounds=bounds)
+
+    j_grid = np.linspace(15.0, 128.0, 45)
+
+    def pack_regime(sub_df: pd.DataFrame, fit, temps_c: list[int]) -> dict:
+        v_pred = fit.model.voltage(
+            sub_df["j"].to_numpy(),
+            sub_df["T"].to_numpy(),
+            P=sub_df["P"].to_numpy(),
+            w=w_proxy,
+        )
+        v_meas = sub_df["V"].to_numpy()
+        mape = float(np.mean(np.abs(v_pred - v_meas) / v_meas) * 100.0)
+        p_med = float(np.median(sub_df["P"]))
+        curves = []
+        for tc in temps_c:
+            vs = fit.model.voltage(j_grid, tc + 273.15, P=p_med, w=w_proxy)
+            curves.append(
+                {
+                    "T_C": tc,
+                    "j": [round(float(x), 1) for x in j_grid],
+                    "V": [round(float(y), 4) for y in vs],
+                }
+            )
+        return {
+            "n": int(len(sub_df)),
+            "T_min_C": round(float(sub_df["T"].min() - 273.15), 1),
+            "T_max_C": round(float(sub_df["T"].max() - 273.15), 1),
+            "P_min": round(float(sub_df["P"].min()), 2),
+            "P_max": round(float(sub_df["P"].max()), 2),
+            "r2": round(float(fit.r2), 4),
+            "rmse_mV": round(float(fit.rmse * 1000.0), 1),
+            "mape_pct": round(mape, 2),
+            "Ea_kJ": round(float(fit.model.activation_energy() / 1000.0), 1),
+            "params": {k: float(v) for k, v in fit.params.items()},
+            "curves": curves,
+        }
+
+    points = []
+    for row in df.itertuples():
+        if row.time_dt <= pd.Timestamp("2023-06-22 16:07:00"):
+            regime = "warmup"
+            v_pred = float(fw.model.voltage(row.j, row.T, P=row.P, w=w_proxy))
+        elif row.V > 1.45:
+            regime = "steady"
+            v_pred = float(fs.model.voltage(row.j, row.T, P=row.P, w=w_proxy))
+        else:
+            regime = "transient"
+            v_pred = float(fs.model.voltage(row.j, row.T, P=row.P, w=w_proxy))
+        points.append(
+            {
+                "t_min": round(float((row.time_dt - t0).total_seconds() / 60.0), 1),
+                "time_str": row.time_dt.strftime("%H:%M"),
+                "j": round(float(row.j), 2),
+                "T_C": round(float(row.T - 273.15), 1),
+                "V": round(float(row.V), 4),
+                "P": round(float(row.P), 2),
+                "regime": regime,
+                "V_pred": round(v_pred, 4),
+            }
+        )
+
+    return {
+        "meta": {
+            "date": "2023-06-22",
+            "n_cells": 160,
+            "cell_area_cm2": 450,
+            "nominal_power_kW": 23,
+            "nominal_h2_Nm3_h": 4,
+            "w_proxy": w_proxy,
+            "n_total": int(len(df)),
+        },
+        "regimes": {
+            "warmup": pack_regime(w_df, fw, [35, 45, 55]),
+            "steady": pack_regime(s_df, fs, [54]),
+        },
+        "points": points,
+    }
+
+
 def build() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -258,6 +356,8 @@ def build() -> None:
     (OUT / "data" / "reference.json").write_text(
         json.dumps(reference_values(electrolyzers)), encoding="utf-8"
     )
+    univpm_data = build_univpm_data()
+    (OUT / "data" / "univpm.json").write_text(json.dumps(univpm_data), encoding="utf-8")
     render_doc_pages(stars_badge)
     (OUT / ".nojekyll").touch()
 

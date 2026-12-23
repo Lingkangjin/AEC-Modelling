@@ -23,6 +23,7 @@
       <a href="model.html">Model</a>
       <a href="references.html">References</a>
       <a href="#validation">Validation</a>
+      <a href="#univpm">Field test</a>
       <a href="#thermal">Thermal</a>
       <a href="#cite">Cite</a>
       <a class="gh-btn" href="https://github.com/Lingkangjin/AEC-Modelling">
@@ -63,7 +64,13 @@
                   role="img" aria-label="Interactive rotating 3D assembly of a cylindrical alkaline electrolyser stack in Z-flow configuration with bottom KOH lye inlet and opposite-end top hydrogen and oxygen outlets"
                   title="Drag to rotate"></canvas>
           <p class="stack3d-caption" id="stack3d-caption" aria-live="polite"></p>
-          <button type="button" class="stack3d-replay" id="stack3d-replay">Replay assembly</button>
+          <div class="stack3d-bar">
+            <button type="button" class="stack3d-replay" id="stack3d-replay">Replay assembly</button>
+            <div class="zoom-ctl zoom-ctl--sm" role="group" aria-label="Zoom 3D stack">
+              <button type="button" id="stack3d-zoom-out" aria-label="Zoom out">−</button>
+              <button type="button" id="stack3d-zoom-in" aria-label="Zoom in">+</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -303,6 +310,105 @@
         <img src="images/02_fit_sakas.png" alt="Calibration on 20 points and validation on the full Sakas dataset" loading="lazy">
         <figcaption>Calibration on 20 points, validation on the full Sakas et al. dataset.</figcaption>
       </figure>
+    </section>
+
+    <!-- UNIVPM Real-life Field Test ---------------------------------------------->
+    <section class="block" id="univpm" aria-labelledby="univpm-title">
+      <div class="row">
+        <div class="main">
+          <h2 id="univpm-title">Real-life field test: UNIVPM NaOH hydrogen lab</h2>
+          <p>
+            To test the model outside ideal laboratory conditions, we logged a four-hour rooftop
+            campaign (22 June 2023, 1-minute SCADA resolution) on the commercial
+            <b>NaOH-based Alkaline Electrolyser G6</b> (23 kW, 4 Nm³/h, 160 cells, 450 cm² active
+            area) at Università Politecnica delle Marche (UNIVPM).
+          </p>
+        </div>
+        <aside class="note">
+          <p>Raw 1-minute field log bundled as <code>datasets.load("univpm")</code> (184 operating points, 32–56 °C, 1–5.5 bar).</p>
+          <p>Lab responsible: <b>Prof. Gabriele Comodi</b> (<a href="mailto:g.comodi@staff.univpm.it">g.comodi@staff.univpm.it</a>), <a href="https://www.linkedin.com/company/energysystems-univpm/posts/?feedView=all">EnergySystems@UnivPM</a>.</p>
+        </aside>
+      </div>
+
+      <div class="lab-card">
+        <div class="lab-toolbar">
+          <div class="lab-views" role="group" aria-label="Camera views">
+            <button type="button" class="pill is-active" data-lab-view="overview">Lab overview</button>
+            <button type="button" class="pill" data-lab-view="g6">Electrolyser (5)</button>
+            <button type="button" class="pill" data-lab-view="dpsh6">Purification (7)</button>
+            <button type="button" class="pill" data-lab-view="storage">H₂ Storage &amp; PEM (9–14)</button>
+          </div>
+          <label class="check lab-badge-chk">
+            <input type="checkbox" id="lab-badges" checked> Show component IDs (1–14)
+          </label>
+        </div>
+
+        <div class="lab-carriers" id="lab-carriers" role="group" aria-label="Filter carrier routes"></div>
+
+        <div class="lab-stage">
+          <canvas id="lab3d" class="lab3d" width="960" height="460"
+                  role="img" aria-label="Illustrative interactive 3D overview of the UNIVPM rooftop hydrogen laboratory showing the NaOH alkaline electrolyser, hydrogen purification unit, PEM fuel cell, electronic load, and metal hydride storage"></canvas>
+          <div class="zoom-ctl lab-zoom" role="group" aria-label="Zoom 3D lab">
+            <button type="button" id="lab-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+            <button type="button" id="lab-zoom-reset" class="zoom-pct" title="Reset zoom to 100%">100%</button>
+            <button type="button" id="lab-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+          </div>
+        </div>
+
+        <p class="lab-info" id="lab-info"></p>
+        <div class="lab-inspector" id="lab-inspector" hidden></div>
+
+        <details class="lab-legend">
+          <summary class="bib-toggle">Lab components (1–14)</summary>
+          <div class="comp-grid" id="lab-comp-list"></div>
+        </details>
+      </div>
+
+      <div class="univpm-results">
+        <div class="univpm-head">
+          <h3>Field validation results (22 June 2023, 184 points)</h3>
+          <div class="lab-views" role="group" aria-label="Polarisation regime filter">
+            <button type="button" class="pill is-active" data-univpm-mode="both">Both regimes</button>
+            <button type="button" class="pill" data-univpm-mode="warmup">Warm-up (32–55 °C)</button>
+            <button type="button" class="pill" data-univpm-mode="steady">Stabilised (53–56 °C)</button>
+          </div>
+        </div>
+
+        <div class="pair">
+          <figure class="plate univpm-plot">
+            <svg id="univpm-pol" viewBox="0 0 540 360" role="img" aria-labelledby="univpm-pol-title univpm-pol-desc">
+              <title id="univpm-pol-title">UNIVPM NaOH electrolyser polarisation validation</title>
+              <desc id="univpm-pol-desc">Measured per-cell voltage versus Faraday current density during warm-up and stabilised operation, overlaid with four-parameter model fits.</desc>
+            </svg>
+            <figcaption>Measured 1-min operating points coloured by stack temperature (blue 32 °C → red 56 °C) with four-parameter fits (solid: warm-up; dashed: stabilised; open ring: 18:43 depressurised startup transient).</figcaption>
+          </figure>
+          <figure class="plate univpm-plot">
+            <svg id="univpm-ts" viewBox="0 0 540 360" role="img" aria-labelledby="univpm-ts-title univpm-ts-desc">
+              <title id="univpm-ts-title">UNIVPM four-hour field campaign time series</title>
+              <desc id="univpm-ts-desc">Measured cell voltage (dots), predicted model voltage (blue line), and stack temperature (red line) over the four-hour field test.</desc>
+            </svg>
+            <figcaption>Four-hour SCADA log: measured cell voltage (dots), model prediction (blue), and stack temperature (red). After a 14-minute pause (16:06–16:20), the stack settles into a lower-overpotential regime.</figcaption>
+          </figure>
+        </div>
+
+        <div class="table-scroll">
+          <table class="params" id="univpm-metrics">
+            <thead>
+              <tr>
+                <th scope="col">Operating phase</th>
+                <th scope="col" class="num">Points</th>
+                <th scope="col">Stack T</th>
+                <th scope="col">Pressure</th>
+                <th scope="col" class="num"><i>R</i>²</th>
+                <th scope="col" class="num">RMSE [mV]</th>
+                <th scope="col" class="num">MAPE</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="note-inline">Even with a commercial <b>NaOH</b> electrolyte (fitted using the built-in KOH correlation at <i>w</i> = 0.25 as a proxy), varying pressure (1–5.5 bar), and 1-minute SCADA transients, the four-parameter model reproduces both the multi-temperature warm-up ramp (<i>R</i>² = 0.972, RMSE ≈ 32 mV) and the stabilised operating phase (<i>R</i>² = 0.959, RMSE ≈ 30 mV).</p>
+      </div>
     </section>
 
     <!-- Thermal ------------------------------------------------------------------>

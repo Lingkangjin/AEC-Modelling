@@ -5,6 +5,7 @@ import {
   KELVIN,
 } from "./model.js";
 import { initStack3D } from "./stack3d.js";
+import { initUnivpm } from "./univpm.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -635,9 +636,14 @@ function start() {
     document.getElementById("stack3d"),
     document.getElementById("stack3d-replay"),
     document.getElementById("stack3d-caption"),
+    {
+      zoomIn: document.getElementById("stack3d-zoom-in"),
+      zoomOut: document.getElementById("stack3d-zoom-out"),
+    },
   );
   initFlow();
   initDemo();
+  initUnivpm();
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

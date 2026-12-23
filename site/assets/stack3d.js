@@ -336,7 +336,7 @@ function applyPartTransform(p, tz, spinAngle, spinCx, spinCy) {
   return [x, y, z];
 }
 
-export function initStack3D(canvas, replayBtn, captionEl) {
+export function initStack3D(canvas, replayBtn, captionEl, zoomControls = {}) {
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -367,6 +367,9 @@ export function initStack3D(canvas, replayBtn, captionEl) {
   let animTime = reduceMotion ? T_CAPTION_FADE + 2 : 0;
   let yaw = -0.58;
   let pitch = -0.40;
+  let zoom = 1.0;
+  let targetZoom = 1.0;
+  const clampZoom = (z) => Math.max(0.65, Math.min(1.85, z));
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
@@ -423,7 +426,7 @@ export function initStack3D(canvas, replayBtn, captionEl) {
     const H = canvas.height;
     ctx.clearRect(0, 0, W, H);
 
-    const scale = Math.min(W, H) * 0.285;
+    const scale = Math.min(W, H) * 0.285 * zoom;
     const camDist = 7.4;
     const cx = W * 0.5;
     const cy = H * 0.5;
@@ -830,10 +833,12 @@ export function initStack3D(canvas, replayBtn, captionEl) {
         yaw += dt * 0.42;
       }
     }
+    zoom += (targetZoom - zoom) * Math.min(1, dt * 8);
     draw();
-    if (!reduceMotion || dragging) {
+    if (!reduceMotion || dragging || Math.abs(targetZoom - zoom) > 0.002) {
       rafId = requestAnimationFrame(tick);
     } else {
+      zoom = targetZoom;
       rafId = 0;
     }
   }
@@ -844,6 +849,21 @@ export function initStack3D(canvas, replayBtn, captionEl) {
       rafId = requestAnimationFrame(tick);
     }
   }
+
+  const applyZoom = (factor) => {
+    targetZoom = clampZoom(targetZoom * factor);
+    startLoop();
+  };
+  if (zoomControls.zoomIn) zoomControls.zoomIn.addEventListener("click", () => applyZoom(1.18));
+  if (zoomControls.zoomOut) zoomControls.zoomOut.addEventListener("click", () => applyZoom(1 / 1.18));
+  canvas.addEventListener(
+    "wheel",
+    (ev) => {
+      ev.preventDefault();
+      applyZoom(ev.deltaY < 0 ? 1.1 : 1 / 1.1);
+    },
+    { passive: false },
+  );
 
   canvas.addEventListener("pointerdown", (ev) => {
     dragging = true;
